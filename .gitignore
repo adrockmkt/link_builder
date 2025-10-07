@@ -1,0 +1,30 @@
+# Bytecode
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Ambientes virtuais
+.env
+.venv/
+env/
+venv/
+
+# Arquivos temporários
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Arquivos de configuração locais
+*.sqlite3
+*.db
+.DS_Store
+
+# QR Codes ou imagens geradas
+*.png
+
+# Pastas do VSCode
+.vscode/
+
+# Arquivos gerados pelo sistema
+.idea/
