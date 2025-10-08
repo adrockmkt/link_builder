@@ -1,6 +1,8 @@
 # 🔗 Link Builder – Ad Rock Digital
 
-Este projeto é uma API leve em Python/FastAPI para **geração automática de links com parâmetros UTM**, encurtamento via TinyURL e criação de **QR Codes prontos para uso**. Ideal para uso interno da Ad Rock ou como ferramenta white-label para clientes que precisam rastrear campanhas com precisão.
+Este projeto é uma API leve em Python/Flask para **geração automática de links com parâmetros UTM**, encurtamento via TinyURL e criação de **QR Codes prontos para uso**. Ideal para uso interno da Ad Rock ou como ferramenta white-label para clientes que precisam rastrear campanhas com precisão.
+
+A aplicação está hospedada no servidor da DigitalOcean, com proxy reverso via Nginx e suporte HTTPS completo.
 
 ---
 
@@ -9,26 +11,38 @@ Este projeto é uma API leve em Python/FastAPI para **geração automática de l
 - ✅ Construção de URL com parâmetros UTM
 - ✅ Encurtamento automático (TinyURL por padrão)
 - ✅ Geração de QR Code em base64 (PNG)
-- ✅ Pronto para integração com o AgentKit da OpenAI ou interfaces web
+- ✅ Pronto para integração com o GPT Actions (OpenAI Plugin Manifest) e interfaces web
 
 ---
 
 ## 🚀 Como usar
 
-### 1. Instale as dependências
+### 1. Acesse via URL pública
+
+A API está disponível em:  
+`https://linkbuilder.mobiledelivery.com.br/create_utm_form`
+
+### 2. Teste com curl
 
 ```bash
-pip install -r requirements.txt
+curl -X POST https://linkbuilder.mobiledelivery.com.br/create_utm_form \
+-H "Content-Type: application/json" \
+-d '{
+  "url": "https://adrock.com.br/parcerias",
+  "utm_source": "newsletter",
+  "utm_medium": "email",
+  "utm_campaign": "parcerias-2025",
+  "utm_term": "mid-campanha",
+  "utm_content": "botao-topo"
+}'
 ```
 
-### 2. Rode localmente
+### 3. Rode localmente
 
 ```bash
-uvicorn main:app --reload
+export FLASK_APP=main.py
+flask run --port=8011
 ```
-
-A API será exposta em:  
-`http://localhost:8000/create-utm`
 
 ---
 
@@ -59,6 +73,15 @@ A API será exposta em:
 
 ---
 
+## 🔧 Infraestrutura de Deploy
+
+- **Flask**: Framework web utilizado para a API.
+- **Nginx**: Proxy reverso configurado para rotear requisições HTTPS para o serviço Flask.
+- **Certbot (SSL)**: Utilizado para provisionar e renovar certificados SSL, garantindo HTTPS completo.
+- **Serviço Flask rodando na porta 8011**: Executado via `systemd` ou `nohup` para manter o serviço ativo em background.
+
+---
+
 ## 🛠️ Estrutura do projeto
 
 ---
@@ -75,8 +98,8 @@ pytest -v
 
 ```
 link_builder/
-├── main.py              # Código principal da API FastAPI
-├── requirements.txt     # Dependências (FastAPI, qrcode, etc.)
+├── main.py              # Código principal da API Flask
+├── requirements.txt     # Dependências (Flask, qrcode, etc.)
 ├── README.md            # Este documento
 ├── utils.py             # Funções auxiliares para geração de links e QR Codes
 ├── .env                 # Variáveis de ambiente (ex: TOKEN encurtador)
@@ -93,6 +116,7 @@ link_builder/
 - [ ] Criar documentação OpenAPI com Swagger refinada
 - [ ] Embutir autenticação token-based
 - [ ] Subir para Vercel/Fly.io ou preparar para Docker
+- [ ] Integrar com GPT Actions (OpenAI Plugin Manifest) para automação avançada
 
 ---
 
