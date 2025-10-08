@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Ad Rock Link Builder",
+  "name_for_model": "link_builder_agent",
+  "description_for_human": "Gera links com parâmetros UTM e QR Codes automaticamente.",
+  "description_for_model": "Agent that builds UTM-tagged URLs and QR codes from base links.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://7a1e2f99a61f.ngrok-free.app/openapi.yaml"
+  },
+  "logo_url": "http://localhost:8000/static/images/logo-sem-fundo.png",
+  "contact_email": "rafael@adrock.com.br",
+  "legal_info_url": "https://adrock.com.br"
+}

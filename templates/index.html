@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Builder - Ad Rock</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #0a0a0a; color: #e5e5e5; margin: 0; padding: 20px; }
+        h1 { color: #00ff99; }
+        form { background: #1a1a1a; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+        label { display: block; margin: 8px 0 4px; }
+        input[type="text"] { width: 100%; padding: 8px; border: 1px solid #333; border-radius: 4px; background: #111; color: #fff; }
+        button { background: #00ff99; color: #000; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #00cc7a; }
+        .preview, .history { background: #1a1a1a; padding: 20px; border-radius: 8px; margin-top: 20px; }
+        img { max-width: 150px; margin-top: 10px; border: 1px solid #333; border-radius: 4px; }
+        .link-card { padding: 10px 0; border-bottom: 1px solid #333; }
+        .link-card:last-child { border-bottom: none; }
+        a { color: #00ff99; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        #copyButton {
+            margin-left: 10px;
+            background: #007acc;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 0.9em;
+        }
+        #copyButton:hover {
+            background: #005fa3;
+        }
+    </style>
+</head>
+<body>
+    <div id="alert" style="display:none; text-align:center; margin-bottom:15px; padding:10px; border-radius:5px; font-weight:bold;"></div>
+    <div style="text-align:center; margin-bottom:20px;">
+        <img src="{{ url_for('static', filename='images/logo-sem-fundo.png') }}" alt="Logo Ad Rock" width="150">
+    </div>
+    <h1>🔗 Link Builder - Ad Rock</h1>
+
+    <form id="utmForm">
+        <label>URL Base:</label>
+        <input type="text" id="url" name="url" placeholder="https://adrock.com.br/blog" required>
+
+        <label>utm_source:</label>
+        <input type="text" id="utm_source" name="utm_source" placeholder="newsletter">
+
+        <label>utm_medium:</label>
+        <input type="text" id="utm_medium" name="utm_medium" placeholder="email">
+
+        <label>utm_campaign:</label>
+        <input type="text" id="utm_campaign" name="utm_campaign" placeholder="campanha_outubro">
+
+        <label>utm_term:</label>
+        <input type="text" id="utm_term" name="utm_term" placeholder="seo-para-ongs">
+
+        <label>utm_content:</label>
+        <input type="text" id="utm_content" name="utm_content" placeholder="link_1_baixo">
+
+        <button type="submit" id="generateButton">Gerar Link</button>
+    </form>
+
+    <div class="preview">
+        <h2>Preview do Link</h2>
+        <p id="utmPreview">Preencha o formulário para gerar.</p>
+        <img id="qrCodePreview" src="" alt="" hidden>
+    </div>
+
+    <div class="history">
+        <h2>Histórico (últimos 10 links)</h2>
+        <div id="historyList">Carregando histórico...</div>
+    </div>
+
+    <script>
+        function showAlert(message, success = true) {
+            const alertBox = document.getElementById("alert");
+            alertBox.textContent = message;
+            alertBox.style.display = "block";
+            alertBox.style.background = success ? "#00ff99" : "#ff4d4d";
+            alertBox.style.color = success ? "#000" : "#fff";
+            setTimeout(() => { alertBox.style.display = "none"; }, 3000);
+        }
+
+        function buildUtmUrl() {
+            const baseUrl = document.getElementById("url").value.trim();
+            if (!baseUrl) return "Preencha o formulário para gerar.";
+            const params = new URLSearchParams();
+            const utm_source = document.getElementById("utm_source").value.trim();
+            const utm_medium = document.getElementById("utm_medium").value.trim();
+            const utm_campaign = document.getElementById("utm_campaign").value.trim();
+            const utm_term = document.getElementById("utm_term").value.trim();
+            const utm_content = document.getElementById("utm_content").value.trim();
+
+            if (utm_source) params.append("utm_source", encodeURIComponent(utm_source));
+            if (utm_medium) params.append("utm_medium", encodeURIComponent(utm_medium));
+            if (utm_campaign) params.append("utm_campaign", encodeURIComponent(utm_campaign));
+            if (utm_term) params.append("utm_term", encodeURIComponent(utm_term));
+            if (utm_content) params.append("utm_content", encodeURIComponent(utm_content));
+
+            let url;
+            try {
+                url = new URL(baseUrl);
+            } catch {
+                showAlert("❌ URL base inválida.", false);
+                return "";
+            }
+
+            // Append or update UTM parameters
+            params.forEach((value, key) => {
+                url.searchParams.set(key, value);
+            });
+
+            return `<a href="${url.toString()}" target="_blank">${url.toString()}</a>`;
+        }
+
+        function updatePreview() {
+            const preview = document.getElementById("utmPreview");
+            preview.innerHTML = buildUtmUrl();
+            const qr = document.getElementById("qrCodePreview");
+            qr.hidden = true;
+        }
+
+        async function loadHistory() {
+            const res = await fetch("/history");
+            const data = await res.json();
+            const list = document.getElementById("historyList");
+            if (!data.history.length) {
+                list.innerHTML = "<p>Nenhum link registrado ainda.</p>";
+                return;
+            }
+            list.innerHTML = data.history.map(link => `
+                <div class="link-card">
+                    <p><strong>${link.base_url}</strong></p>
+                    <p><a href="${link.utm_url}" target="_blank">${link.utm_url}</a></p>
+                    <img src="${link.qrcode_path}" alt="QR Code">
+                    <p><small>${link.created_at}</small></p>
+                </div>
+            `).join("");
+        }
+
+        document.getElementById("utmForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const generateButton = document.getElementById("generateButton");
+            const baseUrl = document.getElementById("url").value.trim();
+            if (!baseUrl) {
+                showAlert("❌ URL base não pode estar vazia.", false);
+                return;
+            }
+            generateButton.textContent = "⏳ Gerando...";
+
+            const payload = {
+                url: baseUrl,
+                utm_source: document.getElementById("utm_source").value,
+                utm_medium: document.getElementById("utm_medium").value,
+                utm_campaign: document.getElementById("utm_campaign").value,
+                utm_term: document.getElementById("utm_term").value,
+                utm_content: document.getElementById("utm_content").value,
+            };
+
+            try {
+                const res = await fetch("/create-utm-form", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+
+                if (res.ok && data.utm_url) {
+                    showAlert("✅ Link gerado com sucesso!");
+                    const utmPreview = document.getElementById("utmPreview");
+                    utmPreview.innerHTML = `<a href="${data.utm_url}" target="_blank">${data.utm_url}</a>`;
+                    // Add copy button
+                    let copyButton = document.getElementById("copyButton");
+                    if (!copyButton) {
+                        copyButton = document.createElement("button");
+                        copyButton.id = "copyButton";
+                        copyButton.textContent = "Copiar Link";
+                        copyButton.type = "button";
+                        copyButton.addEventListener("click", () => {
+                            navigator.clipboard.writeText(data.utm_url).then(() => {
+                                showAlert("Link copiado para a área de transferência!");
+                            }).catch(() => {
+                                showAlert("Falha ao copiar o link.", false);
+                            });
+                        });
+                        utmPreview.appendChild(copyButton);
+                    }
+                    const qr = document.getElementById("qrCodePreview");
+                    qr.src = data.qrcode;
+                    qr.hidden = false;
+                    loadHistory();
+                } else {
+                    showAlert("❌ Erro ao gerar link. Verifique os campos.", false);
+                    document.getElementById("utmPreview").textContent = "Erro ao gerar link.";
+                    document.getElementById("qrCodePreview").hidden = true;
+                    const copyButton = document.getElementById("copyButton");
+                    if (copyButton) copyButton.remove();
+                }
+            } catch (error) {
+                console.error("Erro ao gerar link:", error);
+                showAlert("❌ Erro inesperado. Verifique o servidor.", false);
+            } finally {
+                generateButton.textContent = "Gerar Link";
+            }
+        });
+
+        // Add input event listener to update preview dynamically
+        const inputs = ["url", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+        inputs.forEach(id => {
+            document.getElementById(id).addEventListener("input", updatePreview);
+        });
+
+        loadHistory();
+        updatePreview();
+    </script>
+</body>
+</html>

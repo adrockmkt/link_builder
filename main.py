@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template, send_from_directory
 from flask_cors import CORS
 import requests
 from urllib.parse import urlencode
@@ -7,14 +7,26 @@ import base64
 from io import BytesIO
 import csv
 from datetime import datetime
+from database import init_db, insert_link, get_last_links, clear_history
+import os
 
+# Criação do app Flask deve ser antes de qualquer definição de rota
 app = Flask(__name__)
-CORS(app)  # allow cross-origin requests (needed for ngrok/testing)
+CORS(app)
+
+# Rotas para servir o plugin e o OpenAPI
+@app.route("/.well-known/ai-plugin.json")
+def serve_manifest():
+    return send_from_directory(os.path.dirname(__file__), "ai-plugin.json", mimetype="application/json")
+
+@app.route("/openapi.yaml")
+def serve_openapi():
+    return send_from_directory(os.path.dirname(__file__), "openapi.yaml", mimetype="text/yaml")
 
 # Initialize the database and create table if not exists
 try:
-    from app.database.db import init_db
     init_db()
+    print("Banco de dados inicializado com sucesso.")
 except Exception as e:
     import traceback
     print("Erro ao inicializar o banco de dados:", str(e))
@@ -54,9 +66,6 @@ def create_utm():
     full_url = f"{base_url}"
     if clean_params:
         full_url = f"{base_url}?{urlencode(clean_params)}"
-
-    import csv
-    from datetime import datetime
 
     log_data = {
         'timestamp': datetime.now().isoformat(),
@@ -100,12 +109,18 @@ def create_utm():
         img.save(buffered, "PNG")
         qr_base64 = base64.b64encode(buffered.getvalue()).decode("utf-8")
         qr_data_url = f"data:image/png;base64,{qr_base64}"
+        qrcode_path = qr_data_url
     except Exception as e:
         import traceback
         print("Error generating QR:", str(e))
         print(traceback.format_exc())
         traceback.print_exc()
         return jsonify({"error": "Erro ao gerar QR Code", "details": str(e)}), 500
+
+    try:
+        insert_link(base_url, full_url, short_url, qrcode_path)
+    except Exception as e:
+        print("Erro ao inserir link no banco de dados:", str(e))
 
     return jsonify({
         "utm_url": full_url,
@@ -115,67 +130,70 @@ def create_utm():
 
 
 
-# Novo endpoint: página inicial com formulário HTML e POST handler
 @app.route("/", methods=["GET"])
 def home():
-    return '''
-    <html>
-    <head><title>Ad Rock UTM Builder</title></head>
-    <body>
-    <h2>Gerador de Link com UTM e QR Code</h2>
-    <form method="POST" action="/create-utm-form">
-        URL base: <input type="text" name="url"><br>
-        utm_source: <input type="text" name="utm_source"><br>
-        utm_medium: <input type="text" name="utm_medium"><br>
-        utm_campaign: <input type="text" name="utm_campaign"><br>
-        utm_term: <input type="text" name="utm_term"><br>
-        utm_content: <input type="text" name="utm_content"><br>
-        <input type="submit" value="Gerar Link">
-    </form>
-    </body>
-    </html>
-    '''
+    return render_template("index.html")
 
 @app.route("/create-utm-form", methods=["POST"])
 def create_utm_form():
-    from flask import redirect
-    form_data = request.form
-    json_data = {
-        "url": form_data.get("url"),
-        "utm_source": form_data.get("utm_source"),
-        "utm_medium": form_data.get("utm_medium"),
-        "utm_campaign": form_data.get("utm_campaign"),
-        "utm_term": form_data.get("utm_term"),
-        "utm_content": form_data.get("utm_content")
-    }
-    import requests
     try:
-        response = requests.post("http://localhost:8000/create-utm", json=json_data)
-        result = response.json()
-        return f'''
-            <h3>Link Gerado:</h3>
-            <p><a href="{result['utm_url']}" target="_blank">{result['utm_url']}</a></p>
-            <button onclick="copyLink()">Copiar Link</button>
-            <script>
-              function copyLink() {{
-                const link = document.querySelector("a").href;
-                navigator.clipboard.writeText(link).then(function() {{
-                  alert("Link copiado para a área de transferência!");
-                }}, function(err) {{
-                  alert("Erro ao copiar o link: " + err);
-                }});
-              }}
-            </script>
-            <h3>QR Code:</h3>
-            <img src="{result['qrcode']}" />
-            <br>
-            <a href="{result['qrcode']}" download="qrcode.png">
-              <button>Baixar QR Code</button>
-            </a>
-            <br><a href="/">Voltar</a>
-        '''
+        # Força leitura correta do JSON vindo do fetch()
+        data = request.get_json(force=True)
+        print("📥 Dados recebidos do formulário:", data)
+
+        base_url = data.get("url", "").strip()
+        utm_source = data.get("utm_source", "").strip()
+        utm_medium = data.get("utm_medium", "").strip()
+        utm_campaign = data.get("utm_campaign", "").strip()
+        utm_term = data.get("utm_term", "").strip()
+        utm_content = data.get("utm_content", "").strip()
+
+        if not base_url:
+            return jsonify({"error": "A URL base é obrigatória."}), 400
+        if not base_url.startswith(("http://", "https://")):
+            return jsonify({"error": "A URL base deve começar com http ou https."}), 400
+
+        from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
+        parsed = urlparse(base_url)
+        query = dict(parse_qsl(parsed.query, keep_blank_values=True))
+
+        # Adiciona UTM params
+        if utm_source:
+            query["utm_source"] = utm_source
+        if utm_medium:
+            query["utm_medium"] = utm_medium
+        if utm_campaign:
+            query["utm_campaign"] = utm_campaign
+        if utm_term:
+            query["utm_term"] = utm_term
+        if utm_content:
+            query["utm_content"] = utm_content
+
+        new_query = urlencode(query, doseq=True)
+        utm_url = urlunparse(parsed._replace(query=new_query))
+
+        # Gera QR code
+        import io, base64, qrcode
+        img = qrcode.make(utm_url)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        qrcode_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+        qrcode_data_uri = f"data:image/png;base64,{qrcode_b64}"
+
+        # Salva no banco
+        from database import insert_link
+        insert_link(base_url, utm_url, utm_url, qrcode_data_uri)
+        print("[create_utm_form] Inserido no banco com sucesso.")
+
+        return jsonify({
+            "utm_url": utm_url,
+            "short_url": utm_url,
+            "qrcode": qrcode_data_uri
+        }), 200
+
     except Exception as e:
-        return f"<p>Erro ao processar: {str(e)}</p><a href='/'>Voltar</a>"
+        print(f"[create_utm_form] Erro inesperado: {e}")
+        return jsonify({"error": "erro_interno"}), 500
 
 
 # Endpoint para exportar logs como CSV
@@ -205,6 +223,24 @@ def export_logs_json():
     except Exception as e:
         return jsonify({"error": "Erro ao ler arquivo de log.", "details": str(e)}), 500
 
+@app.route("/history", methods=["GET"])
+def history():
+    try:
+        links = get_last_links()
+        return jsonify({"history": links}), 200
+    except Exception as e:
+        return jsonify({"error": "Erro ao obter histórico.", "details": str(e)}), 500
+
+@app.route("/clear-history", methods=["DELETE"])
+def clear_history_route():
+    try:
+        clear_history()
+        return jsonify({"message": "Histórico limpo com sucesso."}), 200
+    except Exception as e:
+        return jsonify({"error": "Erro ao limpar histórico.", "details": str(e)}), 500
+
 if __name__ == "__main__":
-    # Listen on all interfaces so ngrok can forward to this machine.
-    app.run(debug=True, port=8000, host="0.0.0.0")
+    import os
+    os.environ["FLASK_DEBUG"] = "0"
+    print("Servidor Flask iniciando na porta 8000...")
+    app.run(debug=True, use_reloader=False, port=8011, host="0.0.0.0")

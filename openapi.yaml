@@ -1,0 +1,66 @@
+openapi: 3.1.0
+info:
+  title: Ad Rock Link Builder API
+  version: 1.0.0
+  description: API que gera links UTM e QR Codes a partir de URLs base.
+servers:
+  - url: https://7a1e2f99a61f.ngrok-free.app
+paths:
+  /create-utm-form:
+    post:
+      summary: Gera link UTM e QR Code
+      operationId: createUTM
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url:
+                  type: string
+                  example: "https://adrock.com.br"
+                utm_source:
+                  type: string
+                  example: "google"
+                utm_medium:
+                  type: string
+                  example: "cpc"
+                utm_campaign:
+                  type: string
+                  example: "spring_sale"
+                utm_term:
+                  type: string
+                  example: "running+shoes"
+                utm_content:
+                  type: string
+                  example: "ad1"
+      responses:
+        "200":
+          description: Link gerado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  base_url:
+                    type: string
+                  utm_source:
+                    type: string
+                  utm_medium:
+                    type: string
+                  utm_campaign:
+                    type: string
+                  utm_term:
+                    type: string
+                  utm_content:
+                    type: string
+                  final_url:
+                    type: string
+                  qr_code_path:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time

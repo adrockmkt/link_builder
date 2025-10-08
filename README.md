@@ -61,6 +61,18 @@ A API será exposta em:
 
 ## 🛠️ Estrutura do projeto
 
+---
+
+## 🧪 Testes Locais com Pytest
+
+Os testes locais garantem a integridade dos endpoints da API sem a necessidade de um servidor ativo. Basta rodar o comando abaixo na raiz do projeto:
+
+```bash
+pytest -v
+```
+
+> **Nota:** Todos os testes atuais passam com sucesso.
+
 ```
 link_builder/
 ├── main.py              # Código principal da API FastAPI
@@ -75,10 +87,12 @@ link_builder/
 
 ## 📌 Próximos passos
 
-- [ ] Salvar histórico de links em SQLite
-- [ ] Adicionar autenticação por token
-- [ ] Suporte a Bit.ly ou encurtador próprio
-- [ ] Interface web simples (formulário + preview do QR Code)
+- [ ] Rodar testes reais com o endpoint
+- [ ] Criar a versão SQLite para salvar histórico
+- [ ] Gerar a interface web (formulário básico com preview do link e QR Code)
+- [ ] Criar documentação OpenAPI com Swagger refinada
+- [ ] Embutir autenticação token-based
+- [ ] Subir para Vercel/Fly.io ou preparar para Docker
 
 ---
 
