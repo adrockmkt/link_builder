@@ -131,7 +131,12 @@ link_builder/
 
 ## 📌 Próximos passos
 
-✅ Projeto concluído. Não há novas implementações previstas. A versão final está estável e em produção.
+O próximo passo será evoluir o sistema para um **Assistant** da OpenAI, capaz de:
+- Receber comandos do usuário em linguagem natural, como: “Crie um link para campanha Black Friday com Google Ads e QR Code para Instagram.”
+- Chamar automaticamente o endpoint Flask (`/create-utm`).
+- Retornar o resultado formatado (URL + QR Code).
+
+Essa evolução transformará o Link Builder em um middleware entre o usuário e o endpoint — mais simples que um Custom GPT e totalmente automatizado via API.
 
 ---
 
