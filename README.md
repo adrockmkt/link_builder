@@ -1,3 +1,4 @@
+# > Última atualização: Outubro/2025
 # 🔗 Link Builder – Ad Rock Digital
 
 Este projeto é uma API leve em Python/Flask para **geração automática de links com parâmetros UTM**, encurtamento via TinyURL e criação de **QR Codes prontos para uso**. Ideal para uso interno da Ad Rock ou como ferramenta white-label para clientes que precisam rastrear campanhas com precisão.
@@ -20,21 +21,21 @@ A aplicação está hospedada no servidor da DigitalOcean, com proxy reverso via
 ### 1. Acesse via URL pública
 
 A API está disponível em:  
-`https://linkbuilder.mobiledelivery.com.br/create_utm_form`
+`https://linkbuilder.mobiledelivery.com.br/create-utm`
 
 ### 2. Teste com curl
 
 ```bash
-curl -X POST https://linkbuilder.mobiledelivery.com.br/create_utm_form \
--H "Content-Type: application/json" \
--d '{
-  "url": "https://adrock.com.br/parcerias",
-  "utm_source": "newsletter",
-  "utm_medium": "email",
-  "utm_campaign": "parcerias-2025",
-  "utm_term": "mid-campanha",
-  "utm_content": "botao-topo"
-}'
+curl -X POST https://linkbuilder.mobiledelivery.com.br/create-utm \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://adrock.com.br/parcerias",
+    "utm_source": "newsletter",
+    "utm_medium": "email",
+    "utm_campaign": "parcerias-2025",
+    "utm_term": "mid-campanha",
+    "utm_content": "botao-topo"
+  }'
 ```
 
 ### 3. Rode localmente
@@ -70,6 +71,24 @@ flask run --port=8011
   "qrcode": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
 }
 ```
+
+---
+
+### 💾 Versão Online e Local
+
+- **Produção:**  
+  `https://linkbuilder.mobiledelivery.com.br`  
+  Porta 8011 (Flask) – Proxy via Nginx com SSL ativo.
+
+- **Local:**  
+  Execute com:
+  ```bash
+  python main.py
+  ```
+  ou
+  ```bash
+  flask run --port=8011
+  ```
 
 ---
 
@@ -110,13 +129,13 @@ link_builder/
 
 ## 📌 Próximos passos
 
-- [ ] Rodar testes reais com o endpoint
-- [ ] Criar a versão SQLite para salvar histórico
-- [ ] Gerar a interface web (formulário básico com preview do link e QR Code)
-- [ ] Criar documentação OpenAPI com Swagger refinada
-- [ ] Embutir autenticação token-based
-- [ ] Subir para Vercel/Fly.io ou preparar para Docker
-- [ ] Integrar com GPT Actions (OpenAI Plugin Manifest) para automação avançada
+- [x] Rodar testes reais com o endpoint
+- [x] Criar a versão SQLite para salvar histórico
+- [x] Gerar interface web com preview do link e QR Code
+- [x] Criar documentação OpenAPI (em produção)
+- [ ] Implementar autenticação token-based
+- [ ] Integração completa com ChatGPT Actions (Custom GPT)
+- [ ] Dockerizar aplicação para deploy automatizado
 
 ---
 
@@ -128,3 +147,5 @@ Todos os direitos reservados © Rafael Marques Lins – 2025.
 ---
 
 **Desenvolvido com 🧠 e 🔥 por [Ad Rock Digital Mkt](https://adrock.com.br)**
+
+🌐 **URL de Produção:** [https://linkbuilder.mobiledelivery.com.br](https://linkbuilder.mobiledelivery.com.br)
