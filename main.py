@@ -8,6 +8,7 @@ from io import BytesIO
 import csv
 from datetime import datetime
 from database import init_db, insert_link, get_last_links, clear_history
+from database import delete_link
 import os
 
 # Criação do app Flask deve ser antes de qualquer definição de rota
@@ -132,7 +133,22 @@ def create_utm():
 
 @app.route("/", methods=["GET"])
 def home():
-    return render_template("index.html")
+    try:
+        page = int(request.args.get("page", 1))
+        per_page = int(request.args.get("per_page", 10))
+        links = get_last_links(page=page, per_page=per_page)
+        from database import get_connection
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*), MAX(created_at) FROM links")
+        row = cursor.fetchone()
+        total_links = row[0] if row else 0
+        last_created = row[1] if row and row[1] else None
+        conn.close()
+        return render_template("index.html", links=links, page=page, per_page=per_page, total_links=total_links, last_created=last_created)
+    except Exception as e:
+        print(f"[home] Erro ao carregar a página inicial: {e}")
+        return jsonify({"error": "Erro ao carregar a página inicial."}), 500
 
 @app.route("/create-utm-form", methods=["POST"])
 def create_utm_form():
@@ -195,6 +211,15 @@ def create_utm_form():
         print(f"[create_utm_form] Erro inesperado: {e}")
         return jsonify({"error": "erro_interno"}), 500
 
+
+@app.route("/delete-link/<int:link_id>", methods=["DELETE"])
+def delete_link_route(link_id):
+    try:
+        delete_link(link_id)
+        return jsonify({"message": "Link excluído com sucesso."}), 200
+    except Exception as e:
+        print(f"[delete_link] Erro ao excluir link {link_id}: {e}")
+        return jsonify({"error": "Erro ao excluir link.", "details": str(e)}), 500
 
 # Endpoint para exportar logs como CSV
 @app.route("/export-logs", methods=["GET"])

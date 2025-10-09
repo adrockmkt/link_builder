@@ -16,6 +16,11 @@
         img { max-width: 150px; margin-top: 10px; border: 1px solid #333; border-radius: 4px; }
         .link-card { padding: 10px 0; border-bottom: 1px solid #333; }
         .link-card:last-child { border-bottom: none; }
+        .button-row {
+            margin-top: 8px;
+            display: flex;
+            gap: 10px;
+        }
         a { color: #00ff99; text-decoration: none; }
         a:hover { text-decoration: underline; }
         #copyButton {
@@ -32,12 +37,21 @@
         #copyButton:hover {
             background: #005fa3;
         }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
     <div id="alert" style="display:none; text-align:center; margin-bottom:15px; padding:10px; border-radius:5px; font-weight:bold;"></div>
     <div style="text-align:center; margin-bottom:20px;">
         <img src="{{ url_for('static', filename='images/logo-sem-fundo.png') }}" alt="Logo Ad Rock" width="150">
+    </div>
+    <div class="summary" style="background:#1a1a1a;padding:10px 15px;border-radius:8px;margin-bottom:20px;">
+        <p><strong>Total de links:</strong> {{ total_links }}</p>
+        <p><strong>Última criação:</strong> {{ last_created if last_created else "Nenhum link criado ainda" }}</p>
+        <button onclick="window.location='/export-logs'" style="background:#007acc;color:white;padding:8px 12px;border:none;border-radius:4px;cursor:pointer;">📄 Baixar CSV</button>
     </div>
     <h1>🔗 Link Builder - Ad Rock</h1>
 
@@ -60,7 +74,10 @@
         <label>utm_content:</label>
         <input type="text" id="utm_content" name="utm_content" placeholder="link_1_baixo">
 
-        <button type="submit" id="generateButton">Gerar Link</button>
+        <div style="display:flex;align-items:center;gap:10px;">
+            <button type="submit" id="generateButton">Gerar Link</button>
+            <div id="loader" style="display:none;border:3px solid #333;border-top:3px solid #00ff99;border-radius:50%;width:18px;height:18px;animation:spin 1s linear infinite;"></div>
+        </div>
     </form>
 
     <div class="preview">
@@ -72,6 +89,11 @@
     <div class="history">
         <h2>Histórico (últimos 10 links)</h2>
         <div id="historyList">Carregando histórico...</div>
+        <div style="text-align:center; margin-top:15px;">
+            <button onclick="window.location='/?page={{ page - 1 }}'" {% if page <= 1 %}disabled{% endif %}>⬅️ Anterior</button>
+            <span>Página {{ page }}</span>
+            <button onclick="window.location='/?page={{ page + 1 }}'">Próxima ➡️</button>
+        </div>
     </div>
 
     <script>
@@ -137,6 +159,10 @@
                     <p><a href="${link.utm_url}" target="_blank">${link.utm_url}</a></p>
                     <img src="${link.qrcode_path}" alt="QR Code">
                     <p><small>${link.created_at}</small></p>
+                    <div class="button-row">
+                        <button onclick="copyLink('${link.utm_url}')">Copiar</button>
+                        <button onclick="deleteLink(${link.id})" style="background:#ff4d4d;color:#fff;">Excluir</button>
+                    </div>
                 </div>
             `).join("");
         }
@@ -150,6 +176,7 @@
                 return;
             }
             generateButton.textContent = "⏳ Gerando...";
+            document.getElementById("loader").style.display = "inline-block";
 
             const payload = {
                 url: baseUrl,
@@ -204,6 +231,7 @@
                 console.error("Erro ao gerar link:", error);
                 showAlert("❌ Erro inesperado. Verifique o servidor.", false);
             } finally {
+                document.getElementById("loader").style.display = "none";
                 generateButton.textContent = "Gerar Link";
             }
         });
@@ -216,6 +244,25 @@
 
         loadHistory();
         updatePreview();
+
+        function copyLink(url) {
+            navigator.clipboard.writeText(url).then(() => showAlert("Link copiado!")).catch(() => showAlert("Erro ao copiar.", false));
+        }
+
+        async function deleteLink(id) {
+            if (!confirm("Deseja realmente excluir este link?")) return;
+            try {
+                const res = await fetch(`/delete-link/${id}`, { method: "DELETE" });
+                if (res.ok) {
+                    showAlert("Link excluído com sucesso!");
+                    loadHistory();
+                } else {
+                    showAlert("Erro ao excluir link.", false);
+                }
+            } catch {
+                showAlert("Erro de comunicação com o servidor.", false);
+            }
+        }
     </script>
 </body>
 </html>
