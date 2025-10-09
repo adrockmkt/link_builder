@@ -95,7 +95,7 @@ def create_utm():
         print("Erro ao encurtar URL:", e)
         return jsonify({"status": "error", "message": "Erro ao encurtar URL"}), 500
 
-    # Gerar QR Code da short_url
+    # Gerar QR Code da short_url e salvar PNG em static/qrcodes
     try:
         qr = qrcode.QRCode(
             version=1,
@@ -106,11 +106,17 @@ def create_utm():
         qr.add_data(short_url)
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
-        buffered = BytesIO()
-        img.save(buffered, "PNG")
-        qr_base64 = base64.b64encode(buffered.getvalue()).decode("utf-8")
-        qr_data_url = f"data:image/png;base64,{qr_base64}"
-        qrcode_path = qr_data_url
+
+        # Criar pasta static/qrcodes se não existir
+        qr_dir = os.path.join(os.path.dirname(__file__), "static", "qrcodes")
+        os.makedirs(qr_dir, exist_ok=True)
+        import uuid
+        unique_id = uuid.uuid4().hex
+        filename = f"qr_{unique_id}.png"
+        file_path = os.path.join(qr_dir, filename)
+        img.save(file_path, "PNG")
+        qr_code_url = f"https://linkbuilder.mobiledelivery.com.br/static/qrcodes/{filename}"
+        qrcode_path = qr_code_url
     except Exception as e:
         import traceback
         print("Error generating QR:", str(e))
@@ -126,7 +132,8 @@ def create_utm():
     return jsonify({
         "utm_url": full_url,
         "short_url": short_url,
-        "qrcode": qr_data_url
+        "qrcode": qr_code_url,
+        "qr_code_url": qr_code_url
     }), 200
 
 
@@ -189,22 +196,36 @@ def create_utm_form():
         utm_url = urlunparse(parsed._replace(query=new_query))
 
         # Gera QR code
-        import io, base64, qrcode
-        img = qrcode.make(utm_url)
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        qrcode_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
-        qrcode_data_uri = f"data:image/png;base64,{qrcode_b64}"
+        import io, qrcode
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(utm_url)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+
+        qr_dir = os.path.join(os.path.dirname(__file__), "static", "qrcodes")
+        os.makedirs(qr_dir, exist_ok=True)
+        import uuid
+        unique_id = uuid.uuid4().hex
+        filename = f"qr_{unique_id}.png"
+        file_path = os.path.join(qr_dir, filename)
+        img.save(file_path, "PNG")
+        qr_code_url = f"https://linkbuilder.mobiledelivery.com.br/static/qrcodes/{filename}"
 
         # Salva no banco
         from database import insert_link
-        insert_link(base_url, utm_url, utm_url, qrcode_data_uri)
+        insert_link(base_url, utm_url, utm_url, qr_code_url)
         print("[create_utm_form] Inserido no banco com sucesso.")
 
         return jsonify({
             "utm_url": utm_url,
             "short_url": utm_url,
-            "qrcode": qrcode_data_uri
+            "qrcode": qr_code_url,
+            "qr_code_url": qr_code_url
         }), 200
 
     except Exception as e:
@@ -256,6 +277,7 @@ def history():
     except Exception as e:
         return jsonify({"error": "Erro ao obter histórico.", "details": str(e)}), 500
 
+
 @app.route("/clear-history", methods=["DELETE"])
 def clear_history_route():
     try:
@@ -263,6 +285,62 @@ def clear_history_route():
         return jsonify({"message": "Histórico limpo com sucesso."}), 200
     except Exception as e:
         return jsonify({"error": "Erro ao limpar histórico.", "details": str(e)}), 500
+
+# OpenAPI 3.0 JSON endpoint
+@app.route("/openapi.json")
+def openapi_spec():
+    return jsonify({
+        "openapi": "3.0.0",
+        "info": {
+            "title": "Ad Rock Link Builder API",
+            "version": "1.0.0",
+            "description": "API para geração automática de links UTM, encurtamento e criação de QR Codes."
+        },
+        "paths": {
+            "/create-utm": {
+                "post": {
+                    "summary": "Gera link com parâmetros UTM",
+                    "description": "Recebe parâmetros UTM e retorna o link completo, encurtado e com QR Code.",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "url": {"type": "string", "example": "https://adrock.com.br"},
+                                        "utm_source": {"type": "string", "example": "newsletter"},
+                                        "utm_medium": {"type": "string", "example": "email"},
+                                        "utm_campaign": {"type": "string", "example": "campanha_outubro"},
+                                        "utm_term": {"type": "string", "example": "seo-para-ongs"},
+                                        "utm_content": {"type": "string", "example": "link_1_baixo"}
+                                    },
+                                    "required": ["url", "utm_source", "utm_medium", "utm_campaign"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Link UTM gerado com sucesso",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "utm_url": {"type": "string"},
+                                            "short_url": {"type": "string"},
+                                            "qrcode": {"type": "string"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    })
 
 if __name__ == "__main__":
     import os
