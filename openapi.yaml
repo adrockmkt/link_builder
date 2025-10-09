@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: API que gera links UTM e QR Codes a partir de URLs base.
 servers:
-  - url: https://7a1e2f99a61f.ngrok-free.app
+  - url: https://linkbuilder.mobiledelivery.com.br
 paths:
   /create-utm-form:
     post:

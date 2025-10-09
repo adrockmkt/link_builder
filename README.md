@@ -3,6 +3,8 @@
 
 Este projeto é uma API leve em Python/Flask para **geração automática de links com parâmetros UTM**, encurtamento via TinyURL e criação de **QR Codes prontos para uso**. Ideal para uso interno da Ad Rock ou como ferramenta white-label para clientes que precisam rastrear campanhas com precisão.
 
+📦 **Status:** Projeto finalizado e mantido apenas para referência interna.
+
 A aplicação está hospedada no servidor da DigitalOcean, com proxy reverso via Nginx e suporte HTTPS completo.
 
 ---
@@ -129,13 +131,7 @@ link_builder/
 
 ## 📌 Próximos passos
 
-- [x] Rodar testes reais com o endpoint
-- [x] Criar a versão SQLite para salvar histórico
-- [x] Gerar interface web com preview do link e QR Code
-- [x] Criar documentação OpenAPI (em produção)
-- [ ] Implementar autenticação token-based
-- [ ] Integração completa com ChatGPT Actions (Custom GPT)
-- [ ] Dockerizar aplicação para deploy automatizado
+✅ Projeto concluído. Não há novas implementações previstas. A versão final está estável e em produção.
 
 ---
 
@@ -143,6 +139,8 @@ link_builder/
 
 Código aberto para uso interno ou personalização para clientes da **Ad Rock Digital Mkt**.  
 Todos os direitos reservados © Rafael Marques Lins – 2025.
+
+Este repositório não receberá novas atualizações ou commits de código. O código permanece disponível apenas para consulta.
 
 ---
 

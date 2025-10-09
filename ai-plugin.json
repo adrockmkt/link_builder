@@ -9,9 +9,9 @@
   },
   "api": {
     "type": "openapi",
-    "url": "https://7a1e2f99a61f.ngrok-free.app/openapi.yaml"
+    "url": "https://linkbuilder.mobiledelivery.com.br/openapi.yaml"
   },
-  "logo_url": "http://localhost:8000/static/images/logo-sem-fundo.png",
+  "logo_url": "https://linkbuilder.mobiledelivery.com.br/static/images/logo-sem-fundo.png",
   "contact_email": "rafael@adrock.com.br",
   "legal_info_url": "https://adrock.com.br"
 }
