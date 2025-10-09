@@ -10,6 +10,7 @@ from datetime import datetime
 from database import init_db, insert_link, get_last_links, clear_history
 from database import delete_link
 import os
+import sqlite3
 
 # Criação do app Flask deve ser antes de qualquer definição de rota
 app = Flask(__name__)
@@ -144,8 +145,7 @@ def home():
         page = int(request.args.get("page", 1))
         per_page = int(request.args.get("per_page", 10))
         links = get_last_links(page=page, per_page=per_page)
-        from database import get_connection
-        conn = get_connection()
+        conn = sqlite3.connect(os.path.join(os.path.dirname(__file__), "link_history.db"))
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*), MAX(created_at) FROM links")
         row = cursor.fetchone()
